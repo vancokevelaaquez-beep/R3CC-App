@@ -1,14 +1,19 @@
 import { router } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Text, View, StyleSheet } from "react-native";
+import { GroupRideCard } from "@/components/GroupRideCard";
 import { RideCard } from "@/components/RideCard";
 import { RouteMap } from "@/components/RouteMap";
 import { colors, radii, spacing } from "@/constants/theme";
 import { useAuth } from "@/hooks/useAuth";
 import { useFeed } from "@/hooks/useFeed";
+import { getDemoGroupRides } from "@/lib/groupRideStore";
+import { hasSupabaseConfig, supabase } from "@/lib/supabase";
+import { GroupRide } from "@/lib/types";
 
 export default function FeedScreen() {
   const { profile } = useAuth();
+  const [officialRides, setOfficialRides] = useState<GroupRide[]>(getDemoGroupRides());
   const {
     rides,
     sharedRoutes,
@@ -24,6 +29,40 @@ export default function FeedScreen() {
     deleteRide
   } = useFeed();
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!hasSupabaseConfig) return;
+    let active = true;
+
+    async function loadOfficialRides() {
+      const { data, error: loadError } = await supabase
+        .from("group_rides")
+        .select("id,title,description,scheduled_at,distance_km,meet_location,destination_location,route_coords,banner_url,group_ride_members(id)")
+        .order("scheduled_at", { ascending: true });
+
+      if (!active) return;
+      if (loadError) {
+        console.error("Failed to load official rides:", loadError);
+        return;
+      }
+
+      setOfficialRides((data ?? []).map((ride: any) => ({
+        ...ride,
+        rsvp_count: ride.group_ride_members?.length ?? 0
+      })));
+    }
+
+    loadOfficialRides();
+    const channel = supabase
+      .channel("member-official-rides")
+      .on("postgres_changes", { event: "*", schema: "public", table: "group_rides" }, loadOfficialRides)
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   function confirmDelete(rideId: string) {
     Alert.alert("Delete ride?", "This can't be undone.", [
@@ -73,6 +112,13 @@ export default function FeedScreen() {
           <Text style={styles.notificationsText}>Notifications</Text>
         </Pressable>
       </View>
+
+      {officialRides.length ? (
+        <View style={styles.officialRides}>
+          <Text style={styles.sectionTitle}>Official rides</Text>
+          {officialRides.map((ride) => <GroupRideCard key={ride.id} ride={ride} />)}
+        </View>
+      ) : null}
 
       {sharedRoutes.length ? (
         <View style={styles.routesSection}>
@@ -127,12 +173,13 @@ export default function FeedScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xl },
+  content: { width: "100%", maxWidth: 480, alignSelf: "center", paddingHorizontal: spacing.lg, paddingVertical: spacing.xl, gap: spacing.lg, paddingBottom: 96 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   logo: { color: colors.text, fontSize: 24, fontWeight: "900" },
   notificationsButton: { paddingVertical: spacing.xs, paddingHorizontal: spacing.sm },
   notificationsText: { color: colors.primary, fontWeight: "800" },
   sectionTitle: { color: colors.text, fontSize: 16, fontWeight: "900", marginBottom: spacing.sm },
+  officialRides: { gap: spacing.sm },
   routesSection: { gap: spacing.xs },
   routesRow: { gap: spacing.sm },
   routeCard: { width: 200, gap: spacing.xs, padding: spacing.sm, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.lg },

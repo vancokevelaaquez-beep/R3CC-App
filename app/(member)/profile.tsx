@@ -208,8 +208,8 @@ function Metric({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xl },
-  cover: { borderRadius: radii.lg, overflow: "hidden", backgroundColor: colors.surfaceHigh, minHeight: 420, padding: spacing.lg, justifyContent: "space-between" },
+  content: { width: "100%", maxWidth: 480, alignSelf: "center", paddingHorizontal: spacing.lg, paddingVertical: spacing.xl, gap: spacing.lg, paddingBottom: 96 },
+  cover: { borderRadius: radii.lg, overflow: "hidden", backgroundColor: colors.surfaceHigh, minHeight: 360, padding: spacing.lg, justifyContent: "space-between" },
   coverImage: { borderRadius: radii.lg, opacity: 0.95 },
   topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   sectionLabel: { color: colors.text, fontSize: 12, textTransform: "uppercase", letterSpacing: 1.5, fontWeight: "900" },

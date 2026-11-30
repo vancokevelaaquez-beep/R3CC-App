@@ -63,7 +63,7 @@ export default function SavedRidesScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, gap: spacing.md },
+  content: { width: "100%", maxWidth: 480, alignSelf: "center", paddingHorizontal: spacing.lg, paddingVertical: spacing.xl, gap: spacing.md, paddingBottom: 96 },
   title: { color: colors.text, fontSize: 30, fontWeight: "900" },
   subtitle: { color: colors.muted, marginTop: -spacing.sm },
   rideCard: { gap: spacing.md, padding: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.lg },

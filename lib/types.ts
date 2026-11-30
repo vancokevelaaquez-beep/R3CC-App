@@ -36,6 +36,18 @@ export type LatLngPoint = {
   speedMps?: number | null;
 };
 
+export type PlaceSearchResult = {
+  address: string;
+  point: LatLngPoint;
+  placeId?: string;
+};
+
+export type RideRouteOption = {
+  coords: LatLngPoint[];
+  distance_km: number;
+  duration_sec: number;
+};
+
 export type Ride = {
   id: string;
   user_id: string;
@@ -75,6 +87,9 @@ export type GroupRide = {
   scheduled_at: string;
   distance_km: number;
   meet_location: string;
+  destination_location?: string | null;
+  route_coords?: LatLngPoint[];
+  banner_url?: string | null;
   max_riders?: number | null;
   rsvp_count?: number;
 };

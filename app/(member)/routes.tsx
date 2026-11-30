@@ -73,32 +73,65 @@ export default function RoutePlanningScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.titleRow}>
-        <Text style={styles.title}>Routes</Text>
+        <View>
+          <Text style={styles.eyebrow}>R3CC / EXPLORE</Text>
+          <Text style={styles.title}>Routes</Text>
+        </View>
         <Pressable style={styles.savedRidesButton} onPress={() => router.navigate("/(member)/saved-rides")}>
           <Text style={styles.savedRidesText}>Saved Rides</Text>
         </Pressable>
       </View>
-      <View style={styles.mapWrap}><RouteMap coords={featured.coords ?? []} dashed height={300} /></View>
-      <View style={styles.sheet}>
-        <View style={styles.handle} />
-        <View style={styles.stats}>
-          <Text style={styles.stat}>{featured.distance_km} km</Text>
-          <Text style={styles.stat}>1h 42m</Text>
-          <Text style={styles.stat}>{featured.elevation_m} m</Text>
+
+      <View style={styles.storyCard}>
+        <RouteMap key={featured.id} coords={featured.coords ?? []} height={420} />
+        <View pointerEvents="none" style={styles.storyOverlay} />
+        <View pointerEvents="none" style={styles.storyTop}>
+          <Text style={styles.storyBadge}>ROUTE STORY</Text>
+          <Text style={styles.difficultyBadge}>{featured.difficulty.toUpperCase()}</Text>
         </View>
+        <View pointerEvents="none" style={styles.storyDetails}>
+          <Text style={styles.storyDistance}>{featured.distance_km.toFixed(1)}<Text style={styles.storyUnit}> km</Text></Text>
+          <Text style={styles.storyTitle}>{featured.title}</Text>
+          <Text style={styles.storyDescription}>{featured.description}</Text>
+        </View>
+      </View>
+
+      <View style={styles.stats}>
+        <View style={styles.stat}>
+          <Text style={styles.statValue}>{featured.distance_km.toFixed(1)} km</Text>
+          <Text style={styles.statLabel}>Distance</Text>
+        </View>
+        <View style={styles.stat}>
+          <Text style={styles.statValue}>{featured.elevation_m} m</Text>
+          <Text style={styles.statLabel}>Climb</Text>
+        </View>
+        <View style={styles.stat}>
+          <Text style={styles.statValue}>{featured.difficulty}</Text>
+          <Text style={styles.statLabel}>Effort</Text>
+        </View>
+      </View>
+
+      <Pressable style={styles.startButton} onPress={startNavigation}>
+        <Text style={styles.startButtonText}>Ride this route</Text>
+        <Text style={styles.startButtonMeta}>Open navigation and start recording</Text>
+      </Pressable>
+
+      <View style={styles.routeBrowser}>
+        <Text style={styles.section}>Find a route</Text>
         <TextInput value={query} onChangeText={setQuery} placeholder="Search destination or route name" placeholderTextColor={colors.dim} style={styles.search} />
-        <Text style={styles.section}>Suggested Routes</Text>
+        <Text style={styles.sectionHint}>Suggested routes</Text>
         {[...filteredRoutes].sort((a, b) => Number(b.is_shared) - Number(a.is_shared) || a.distance_km - b.distance_km).map((route) => (
-          <Pressable key={route.id} style={[styles.routeRow, route.id === featured.id && styles.routeSelected]} onPress={() => selectRoute(route)}>
-            <Text style={styles.routeTitle}>{route.title}</Text>
-            <Text style={styles.routeMeta}>{route.distance_km} km | {route.difficulty} | {route.elevation_m} m</Text>
-            <Pressable style={[styles.button, route.is_shared ? styles.sharedButton : null]} onPress={(event) => { event.stopPropagation(); toggleShare(route.id, !route.is_shared); }}>
-              <Text style={styles.buttonText}>{route.is_shared ? "Shared" : "Share to group"}</Text>
+          <View key={route.id} style={[styles.routeRow, route.id === featured.id && styles.routeSelected]}>
+            <Pressable style={styles.routeInfo} onPress={() => selectRoute(route)}>
+              <Text style={styles.routeTitle}>{route.title}</Text>
+              <Text style={styles.routeMeta}>{route.distance_km} km · {route.difficulty} · {route.elevation_m} m climb</Text>
             </Pressable>
-          </Pressable>
+            <Pressable style={[styles.shareButton, route.is_shared ? styles.sharedButton : null]} onPress={() => toggleShare(route.id, !route.is_shared)}>
+              <Text style={styles.shareButtonText}>{route.is_shared ? "Shared" : "Share"}</Text>
+            </Pressable>
+          </View>
         ))}
         {!filteredRoutes.length ? <Text style={styles.empty}>No routes match that destination or name.</Text> : null}
-        <Pressable style={styles.button} onPress={startNavigation}><Text style={styles.buttonText}>Start Navigation</Text></Pressable>
       </View>
     </ScrollView>
   );
@@ -106,24 +139,40 @@ export default function RoutePlanningScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, gap: spacing.lg },
+  content: { width: "100%", maxWidth: 480, alignSelf: "center", paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: 112, gap: spacing.lg },
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  title: { color: colors.text, fontSize: 32, fontWeight: "900" },
+  eyebrow: { color: colors.primary, fontSize: 11, fontWeight: "900", letterSpacing: 1.5 },
+  title: { color: colors.text, fontSize: 30, fontWeight: "900", marginTop: 3 },
   savedRidesButton: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.surfaceHigh },
   savedRidesText: { color: colors.text, fontWeight: "900", fontSize: 12 },
-  mapWrap: { overflow: "hidden", borderRadius: radii.lg },
-  sheet: { gap: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  handle: { alignSelf: "center", width: 46, height: 5, borderRadius: radii.pill, backgroundColor: colors.dim },
-  stats: { flexDirection: "row", justifyContent: "space-between" },
-  stat: { color: colors.text, fontWeight: "900" },
+  storyCard: { height: 420, overflow: "hidden", borderRadius: radii.lg, backgroundColor: colors.surfaceHigh },
+  storyOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(6,11,20,0.24)" },
+  storyTop: { position: "absolute", top: spacing.md, left: spacing.md, right: spacing.md, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  storyBadge: { color: colors.text, backgroundColor: "rgba(6,11,20,0.78)", paddingHorizontal: spacing.sm, paddingVertical: 7, borderRadius: radii.pill, overflow: "hidden", fontSize: 10, fontWeight: "900", letterSpacing: 1 },
+  difficultyBadge: { color: colors.text, backgroundColor: colors.primary, paddingHorizontal: spacing.sm, paddingVertical: 7, borderRadius: radii.pill, overflow: "hidden", fontSize: 10, fontWeight: "900" },
+  storyDetails: { position: "absolute", left: spacing.md, right: spacing.md, bottom: spacing.md, padding: spacing.md, borderRadius: radii.md, backgroundColor: "rgba(6,11,20,0.86)" },
+  storyDistance: { color: colors.text, fontSize: 42, fontWeight: "900" },
+  storyUnit: { color: colors.primary, fontSize: 22 },
+  storyTitle: { color: colors.text, fontSize: 21, fontWeight: "900", marginTop: spacing.xs },
+  storyDescription: { color: colors.muted, marginTop: 4, lineHeight: 19 },
+  stats: { flexDirection: "row", gap: spacing.sm },
+  stat: { flex: 1, gap: 5, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  statValue: { color: colors.text, fontSize: 16, fontWeight: "900", textTransform: "capitalize" },
+  statLabel: { color: colors.muted, fontSize: 10, fontWeight: "800", textTransform: "uppercase", letterSpacing: 1 },
+  startButton: { alignItems: "center", gap: 4, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.primary },
+  startButtonText: { color: colors.text, fontSize: 16, fontWeight: "900" },
+  startButtonMeta: { color: "rgba(248,250,252,0.78)", fontSize: 12 },
+  routeBrowser: { gap: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   search: { color: colors.text, backgroundColor: colors.surfaceHigh, padding: spacing.md, borderRadius: radii.md },
   section: { color: colors.text, fontSize: 18, fontWeight: "900" },
-  routeRow: { paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border, gap: spacing.sm },
-  routeSelected: { paddingHorizontal: spacing.sm, marginHorizontal: -spacing.sm, borderRadius: radii.sm, backgroundColor: colors.surfaceHigh },
+  sectionHint: { color: colors.muted, fontSize: 12, textTransform: "uppercase", fontWeight: "800", letterSpacing: 1 },
+  routeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: radii.md, borderWidth: 1, borderColor: "transparent" },
+  routeSelected: { borderColor: colors.primary, backgroundColor: colors.surfaceHigh },
+  routeInfo: { flex: 1, gap: 4 },
   routeTitle: { color: colors.text, fontWeight: "900" },
-  routeMeta: { color: colors.muted, marginTop: spacing.xs },
-  button: { alignItems: "center", padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.primary, marginTop: spacing.sm },
-  sharedButton: { backgroundColor: colors.surfaceHigh },
-  buttonText: { color: colors.text, fontWeight: "900" }
-  ,empty: { color: colors.muted, textAlign: "center" }
+  routeMeta: { color: colors.muted, fontSize: 12 },
+  shareButton: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.primary },
+  sharedButton: { backgroundColor: colors.surface },
+  shareButtonText: { color: colors.text, fontWeight: "900", fontSize: 12 },
+  empty: { color: colors.muted, textAlign: "center", paddingVertical: spacing.md }
 });

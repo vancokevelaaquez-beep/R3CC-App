@@ -74,7 +74,9 @@ export function useAuth(): AuthState {
       loading,
       signIn: async (email, password) => {
         if (demoModeEnabled) {
-          const role: Role = email.includes("admin") ? "admin" : "member";
+          const normalizedEmail = email.trim().toLowerCase();
+          const adminEmail = (process.env.EXPO_PUBLIC_ADMIN_EMAIL ?? "admin@r3cc.app").trim().toLowerCase();
+          const role: Role = normalizedEmail === adminEmail ? "admin" : "member";
           const nextProfile = { ...demoProfile, email, role, status: "approved" as ProfileStatus };
           setProfile(nextProfile);
           return { role, status: nextProfile.status };

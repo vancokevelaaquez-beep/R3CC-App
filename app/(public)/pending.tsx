@@ -27,7 +27,7 @@ export default function PendingReviewScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, justifyContent: "center", gap: spacing.lg, padding: spacing.lg, backgroundColor: colors.background },
+  screen: { flex: 1, width: "100%", maxWidth: 480, alignSelf: "center", justifyContent: "center", gap: spacing.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.xl, backgroundColor: colors.background },
   icon: { alignSelf: "center", width: 96, height: 96, borderRadius: 48, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
   iconText: { color: colors.primary, fontWeight: "900" },
   title: { color: colors.text, fontSize: 30, fontWeight: "900", textAlign: "center" },

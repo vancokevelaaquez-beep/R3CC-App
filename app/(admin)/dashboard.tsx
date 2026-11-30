@@ -78,7 +78,7 @@ function Stat({ label, value, hot }: { label: string; value: string; hot?: boole
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, gap: spacing.lg },
+  content: { width: "100%", maxWidth: 480, alignSelf: "center", paddingHorizontal: spacing.lg, paddingVertical: spacing.xl, gap: spacing.lg, paddingBottom: 96 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   title: { color: colors.text, fontSize: 30, fontWeight: "900" },
   badge: { color: colors.primary, borderWidth: 1, borderColor: colors.primary, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 6, overflow: "hidden", fontWeight: "900" },
@@ -88,6 +88,7 @@ const styles = StyleSheet.create({
   statValue: { color: colors.text, fontSize: 28, fontWeight: "900" },
   statLabel: { color: colors.muted },
   section: { color: colors.text, fontSize: 18, fontWeight: "900" },
+  emptyText: { color: colors.muted, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   decided: { color: colors.muted, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface },
   pendingItem: { gap: spacing.xs, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   pendingName: { color: colors.text, fontWeight: "900" },

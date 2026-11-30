@@ -79,7 +79,7 @@ export default function ApplyScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  container: { gap: spacing.md, padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xl },
+  container: { width: "100%", maxWidth: 480, alignSelf: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xl },
   logo: { color: colors.text, fontSize: 32, fontWeight: "900", textAlign: "center" },
   title: { color: colors.text, fontSize: typography.title, fontWeight: "900", textAlign: "center" },
   subtitle: { color: colors.muted, textAlign: "center", marginBottom: spacing.sm },

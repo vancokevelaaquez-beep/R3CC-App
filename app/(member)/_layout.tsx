@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
 import { Alert, Text } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "@/constants/theme";
 import { useRideStore } from "@/store/rideStore";
 
@@ -8,6 +9,7 @@ function TabGlyph({ label, focused }: { label: string; focused: boolean }) {
 }
 
 export default function MemberTabs() {
+  const insets = useSafeAreaInsets();
   const isRecording = useRideStore((state) => state.isRecording);
   const stop = useRideStore((state) => state.stop);
   const confirmLeavingRecording = (event: { preventDefault: () => void }, navigate: () => void) => {
@@ -19,7 +21,7 @@ export default function MemberTabs() {
     ]);
   };
   return (
-    <Tabs screenOptions={{ headerShown: false, tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border }, tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted }}>
+    <Tabs screenOptions={{ headerShown: false, tabBarLabelStyle: { fontSize: 11, fontWeight: "800" }, tabBarStyle: { height: 72 + insets.bottom, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 8), backgroundColor: colors.surface, borderTopColor: colors.border }, tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted }}>
       <Tabs.Screen name="feed" listeners={({ navigation }) => ({ tabPress: (event) => confirmLeavingRecording(event, () => navigation.navigate("feed")) })} options={{ title: "Home", tabBarIcon: ({ focused }) => <TabGlyph label="H" focused={focused} /> }} />
       <Tabs.Screen name="routes" listeners={({ navigation }) => ({ tabPress: (event) => confirmLeavingRecording(event, () => navigation.navigate("routes")) })} options={{ title: "Routes", tabBarIcon: ({ focused }) => <TabGlyph label="R" focused={focused} /> }} />
       <Tabs.Screen name="record" options={{ title: "REC", tabBarStyle: { display: "none" }, tabBarIcon: ({ focused }) => <TabGlyph label="+" focused={focused} /> }} />

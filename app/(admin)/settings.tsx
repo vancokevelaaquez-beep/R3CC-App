@@ -8,7 +8,7 @@ export default function AdminSettingsScreen() {
 
   async function handleLogout() {
     await signOut();
-    router.replace("/admin-login");
+    router.replace("/login");
   }
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -16,8 +16,6 @@ export default function AdminSettingsScreen() {
       <Setting label="Public teaser" value="On" />
       <Field label="Invite quota per member" value="5" />
       <Field label="Max members cap" value="250" />
-      <Setting label="Application Instagram field" value="On" />
-      <Setting label="Application Strava field" value="Off" />
       <Pressable style={styles.button}><Text style={styles.buttonText}>Export Members CSV</Text></Pressable>
       <View style={styles.card}>
         <Text style={styles.label}>Broadcast</Text>
@@ -41,7 +39,7 @@ function Field({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, gap: spacing.md },
+  content: { width: "100%", maxWidth: 480, alignSelf: "center", paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.md, paddingBottom: 144 },
   title: { color: colors.text, fontSize: 30, fontWeight: "900" },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   rowLabel: { color: colors.text, fontWeight: "800" },

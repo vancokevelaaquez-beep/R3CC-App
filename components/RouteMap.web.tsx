@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { colors } from "@/constants/theme";
+import { darkMapStyle } from "@/lib/mapStyle";
 import { LatLngPoint } from "@/lib/types";
 
 type Props = {
@@ -77,7 +78,8 @@ export function RouteMap({ coords, dashed, showMarkers = true, height = 220 }: P
         const map = new google.maps.Map(containerRef.current, {
           center: path[0],
           zoom: coords.length > 1 ? 12 : 13,
-          mapTypeId: "roadmap"
+          mapTypeId: "roadmap",
+          styles: darkMapStyle
         });
 
         const polyline = new google.maps.Polyline({

@@ -104,6 +104,9 @@ create table if not exists public.group_rides (
   distance_km float,
   route_id uuid references public.routes(id),
   meet_location text,
+  destination_location text,
+  route_coords jsonb not null default '[]'::jsonb,
+  banner_url text,
   max_riders int,
   created_at timestamptz not null default now()
 );
@@ -169,9 +172,16 @@ insert into storage.buckets (id, name, public)
 values ('ride-photos', 'ride-photos', true)
 on conflict (id) do update set public = true;
 
+insert into storage.buckets (id, name, public)
+values ('group-ride-banners', 'group-ride-banners', true)
+on conflict (id) do update set public = true;
+
 create policy "ride photos public read" on storage.objects for select using (bucket_id = 'ride-photos');
 create policy "ride photos member upload" on storage.objects for insert to authenticated
   with check (bucket_id = 'ride-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "group ride banners public read" on storage.objects for select using (bucket_id = 'group-ride-banners');
+create policy "group ride banners admin upload" on storage.objects for insert to authenticated
+  with check (bucket_id = 'group-ride-banners' and public.is_admin());
 
 alter table public.profiles enable row level security;
 alter table public.applications enable row level security;

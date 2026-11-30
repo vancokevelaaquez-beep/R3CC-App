@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { rides as fallbackRides, routes as fallbackRoutes } from "@/lib/mockData";
 import { hasSupabaseConfig, supabase } from "@/lib/supabase";
 import { Ride, RoutePlan } from "@/lib/types";
@@ -36,6 +36,68 @@ export function useFeed() {
   const [hasMore, setHasMore] = useState(demoPublicRides.length > PAGE_SIZE);
   const [page, setPage] = useState(0);
   const [error, setError] = useState<string | null>(null);
+
+  const fetchRides = useCallback(async (pageIndex = 0) => {
+    if (pageIndex === 0) {
+      setLoading(true);
+      setError(null);
+    } else {
+      setLoadingMore(true);
+    }
+
+    try {
+      const start = pageIndex * PAGE_SIZE;
+      const end = start + PAGE_SIZE - 1;
+
+      const { data } = await supabase
+        .from("rides")
+        .select("*, profiles(full_name, username, avatar_url), ride_photos(photo_url)")
+        .eq("is_public", true)
+        .order("created_at", { ascending: false })
+        .range(start, end);
+
+      if (!data) {
+        return;
+      }
+
+      const { data: { user } } = await supabase.auth.getUser();
+      const userId = user?.id;
+      const rideIds = data.map((ride) => ride.id);
+
+      const { data: likeData } = rideIds.length
+        ? await supabase.from("likes").select("ride_id, user_id").in("ride_id", rideIds)
+        : { data: [] };
+
+      const likeCounts = new Map<string, number>();
+      const reactedRideIds = new Set<string>();
+
+      (likeData ?? []).forEach((like) => {
+        likeCounts.set(like.ride_id, (likeCounts.get(like.ride_id) ?? 0) + 1);
+        if (like.user_id === userId) {
+          reactedRideIds.add(like.ride_id);
+        }
+      });
+
+      const pageRides = (data as any[]).map((ride) => ({
+        ...ride,
+        profile: ride.profiles,
+        photos: ride.ride_photos?.map((photo: any) => photo.photo_url) ?? [],
+        like_count: likeCounts.get(ride.id) ?? 0,
+        reacted_by_me: reactedRideIds.has(ride.id),
+        comment_count: ride.comment_count ?? 0
+      })) as Ride[];
+
+      setRides((current) => (pageIndex === 0 ? pageRides : [...current, ...pageRides]));
+      setPage(pageIndex);
+      setHasMore(pageRides.length === PAGE_SIZE);
+    } catch (fetchError) {
+      setError(fetchError instanceof Error ? fetchError.message : "Unable to load feed.");
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+      setRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!hasSupabaseConfig) {
