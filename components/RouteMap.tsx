@@ -25,7 +25,7 @@ export function RouteMap({ coords, dashed, showMarkers, height = 220 }: Props) {
 
   return (
     <MapView
-      provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
+      provider={PROVIDER_GOOGLE}
       style={[styles.map, { height }]}
       customMapStyle={darkMapStyle}
       initialRegion={{

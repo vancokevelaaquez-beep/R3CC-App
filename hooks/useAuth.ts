@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Session } from "@supabase/supabase-js";
-import { demoModeEnabled, supabase } from "@/lib/supabase";
+import { demoModeEnabled, hasSupabaseConfig, supabase } from "@/lib/supabase";
 import { Profile, ProfileStatus, Role } from "@/lib/types";
 
 type AuthState = {
@@ -63,7 +63,7 @@ export function useAuth(): AuthState {
       const { data } = await supabase.from("profiles").select("*").eq("id", session.user.id).single();
       setProfile(data as Profile | null);
     }
-
+ 
     loadProfile();
   }, [session?.user.id]);
 
@@ -78,6 +78,10 @@ export function useAuth(): AuthState {
           const nextProfile = { ...demoProfile, email, role, status: "approved" as ProfileStatus };
           setProfile(nextProfile);
           return { role, status: nextProfile.status };
+        }
+
+        if (!hasSupabaseConfig) {
+          throw new Error("Supabase auth is not configured. Please set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.");
         }
 
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -108,6 +112,13 @@ export function useAuth(): AuthState {
 
         if (profileError || !profileData) {
           throw new Error(profileError ? `Profile error: ${profileError.message}` : "Profile not found. Admin profile may not be set up in database.");
+        }
+
+        if (profileData.status !== "approved") {
+          await supabase.auth.signOut();
+          setSession(null);
+          setProfile(null);
+          return { role: profileData.role as Role, status: profileData.status as ProfileStatus };
         }
 
         setProfile(profileData as Profile);

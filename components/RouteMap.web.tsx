@@ -3,12 +3,6 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors } from "@/constants/theme";
 import { LatLngPoint } from "@/lib/types";
 
-declare global {
-  interface Window {
-    L?: any;
-  }
-}
-
 type Props = {
   coords: LatLngPoint[];
   dashed?: boolean;
@@ -16,34 +10,42 @@ type Props = {
   height?: number;
 };
 
-const leafletCssUrl = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-const leafletScriptUrl = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+const googleMapsApiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
+const googleMapsScriptUrl = `https://maps.googleapis.com/maps/api/js?key=${googleMapsApiKey}&libraries=places`;
 
-function loadLeaflet(): Promise<any> {
-  if (window.L) return Promise.resolve(window.L);
+declare global {
+  interface Window {
+    google?: any;
+  }
+}
 
-  const existing = document.querySelector<HTMLScriptElement>('script[data-leaflet="true"]');
+function loadGoogleMaps(): Promise<any> {
+  if (window.google?.maps) {
+    return Promise.resolve(window.google);
+  }
+
+  const existing = document.querySelector<HTMLScriptElement>('script[data-google-maps="true"]');
   if (existing) {
     return new Promise((resolve, reject) => {
-      existing.addEventListener("load", () => resolve(window.L), { once: true });
+      existing.addEventListener("load", () => resolve(window.google), { once: true });
       existing.addEventListener("error", reject, { once: true });
     });
   }
 
-  if (!document.querySelector('link[data-leaflet="true"]')) {
-    const stylesheet = document.createElement("link");
-    stylesheet.rel = "stylesheet";
-    stylesheet.href = leafletCssUrl;
-    stylesheet.dataset.leaflet = "true";
-    document.head.appendChild(stylesheet);
-  }
-
   return new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = leafletScriptUrl;
-    script.dataset.leaflet = "true";
-    script.onload = () => resolve(window.L);
-    script.onerror = () => reject(new Error("Unable to load Leaflet."));
+    script.src = googleMapsScriptUrl;
+    script.async = true;
+    script.defer = true;
+    script.dataset.googleMaps = "true";
+    script.onload = () => {
+      if (window.google?.maps) {
+        resolve(window.google);
+      } else {
+        reject(new Error("Google Maps failed to load."));
+      }
+    };
+    script.onerror = () => reject(new Error("Unable to load Google Maps."));
     document.head.appendChild(script);
   });
 }
@@ -51,62 +53,105 @@ function loadLeaflet(): Promise<any> {
 export function RouteMap({ coords, dashed, showMarkers = true, height = 220 }: Props) {
   const containerRef = useRef<any>(null);
   const mapRef = useRef<any>(null);
+  const markersRef = useRef<any[]>([]);
+  const polylineRef = useRef<any>(null);
   const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
     let active = true;
 
     async function initializeMap() {
+      if (!googleMapsApiKey) {
+        setUnavailable(true);
+        return;
+      }
+
       try {
-        const L = await loadLeaflet();
-        if (!active || !containerRef.current || !L) return;
+        const google = await loadGoogleMaps();
+        if (!active || !containerRef.current || !google?.maps) return;
 
         const points = coords.length ? coords : [{ latitude: 10.3157, longitude: 123.8854 }];
         const first = points[0];
-        const last = points[points.length - 1];
-        const latLngs = points.map(({ latitude, longitude }) => [latitude, longitude]);
-        const map = L.map(containerRef.current, { zoomControl: true, attributionControl: true });
+        const path = points.map(({ latitude, longitude }) => ({ lat: latitude, lng: longitude }));
 
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: "© OpenStreetMap contributors"
-        }).addTo(map);
+        const map = new google.maps.Map(containerRef.current, {
+          center: path[0],
+          zoom: coords.length > 1 ? 12 : 13,
+          mapTypeId: "roadmap"
+        });
 
-        const route = L.polyline(latLngs, {
-          color: colors.primary,
-          weight: 4,
-          dashArray: dashed ? "8 5" : undefined
-        }).addTo(map);
+        const polyline = new google.maps.Polyline({
+          path,
+          strokeColor: colors.primary,
+          strokeOpacity: 1,
+          strokeWeight: 4,
+          map,
+          icons: dashed
+            ? [
+                {
+                  icon: {
+                    path: "M 0,-1 0,1",
+                    strokeOpacity: 1,
+                    scale: 4
+                  },
+                  offset: "0",
+                  repeat: "10px"
+                }
+              ]
+            : undefined
+        });
 
-        if (coords.length > 1) {
-          map.fitBounds(route.getBounds(), { padding: [24, 24] });
-        } else {
-          map.setView([first.latitude, first.longitude], 13);
-        }
+        markersRef.current.forEach((marker) => marker.setMap(null));
+        markersRef.current = [];
 
         if (showMarkers) {
-          L.marker([first.latitude, first.longitude]).addTo(map).bindPopup("Route start");
-          if (coords.length > 1) {
-            L.marker([last.latitude, last.longitude]).addTo(map).bindPopup("Route finish");
+          markersRef.current.push(
+            new google.maps.Marker({
+              position: path[0],
+              map,
+              title: "Route start"
+            })
+          );
+
+          if (path.length > 1) {
+            markersRef.current.push(
+              new google.maps.Marker({
+                position: path[path.length - 1],
+                map,
+                title: "Route finish"
+              })
+            );
           }
         }
 
+        if (path.length > 1) {
+          const bounds = new google.maps.LatLngBounds();
+          path.forEach((point) => bounds.extend(point));
+          map.fitBounds(bounds, 24);
+        }
+
         mapRef.current = map;
-      } catch {
+        polylineRef.current = polyline;
+      } catch (error) {
+        console.error(error);
         if (active) setUnavailable(true);
       }
     }
 
     initializeMap();
+
     return () => {
       active = false;
-      mapRef.current?.remove();
+      markersRef.current.forEach((marker) => marker.setMap(null));
+      markersRef.current = [];
+      polylineRef.current?.setMap(null);
       mapRef.current = null;
     };
   }, [coords, dashed, showMarkers]);
 
   if (unavailable) {
     return (
-      <View style={[styles.fallback, { height }]}>
+      <View style={[styles.fallback, { height }]}> 
         <Text style={styles.fallbackText}>Map preview is unavailable.</Text>
       </View>
     );

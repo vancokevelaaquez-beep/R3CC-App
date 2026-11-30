@@ -1,13 +1,21 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { ApplicationCard } from "@/components/ApplicationCard";
 import { colors, radii, spacing } from "@/constants/theme";
 import { useEffect, useState } from "react";
 import { hasSupabaseConfig, supabase } from "@/lib/supabase";
+
+type PendingApplication = {
+  id: string;
+  full_name: string;
+  riding_level: string | null;
+  weekly_km: string | null;
+  referred_by: string | null;
+};
 
 export default function AdminDashboardScreen() {
   const [memberCount, setMemberCount] = useState<number | null>(null);
   const [pendingCount, setPendingCount] = useState<number | null>(null);
   const [paidCount, setPaidCount] = useState<number | null>(null);
+  const [pendingApplications, setPendingApplications] = useState<PendingApplication[]>([]);
 
   useEffect(() => {
     async function loadCounts() {
@@ -15,16 +23,24 @@ export default function AdminDashboardScreen() {
         setMemberCount(128);
         setPendingCount(7);
         setPaidCount(84);
+        setPendingApplications([]);
         return;
       }
 
-      const { count: members } = await supabase.from("profiles").select("id", { count: "exact", head: true });
+      const { count: members } = await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "approved");
       const { count: pending } = await supabase.from("applications").select("id", { count: "exact", head: true }).eq("status", "pending");
       const { count: paid } = await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("membership_paid", true);
+      const { data: pendingApps } = await supabase
+        .from("applications")
+        .select("id, full_name, riding_level, weekly_km, referred_by")
+        .eq("status", "pending")
+        .order("created_at", { ascending: false })
+        .limit(3);
 
       setMemberCount(members ?? 0);
       setPendingCount(pending ?? 0);
       setPaidCount(paid ?? 0);
+      setPendingApplications(pendingApps ?? []);
     }
 
     loadCounts();
@@ -40,7 +56,16 @@ export default function AdminDashboardScreen() {
         <Stat label="Routes" value="24" />
       </View>
       <Text style={styles.section}>Pending Applications</Text>
-      <ApplicationCard name="Lena Torres" handle="lenarides" level="advanced" weeklyKm="180" reason="I want a disciplined group that rides hard and keeps each other honest." referredBy="Ari Santos" />
+      {pendingApplications.length ? (
+        pendingApplications.map((application) => (
+          <View key={application.id} style={styles.pendingItem}>
+            <Text style={styles.pendingName}>{application.full_name}</Text>
+            <Text style={styles.pendingMeta}>{application.riding_level ?? "Unknown"} · {application.weekly_km ?? "0"} km/wk</Text>
+          </View>
+        ))
+      ) : (
+        <Text style={styles.emptyText}>No pending applicants at the moment.</Text>
+      )}
       <Text style={styles.section}>Recently Decided</Text>
       {['Noah Cruz approved', 'Tala Kim declined', 'Jo Ramos approved'].map((item) => <Text key={item} style={styles.decided}>{item}</Text>)}
     </ScrollView>
@@ -63,5 +88,8 @@ const styles = StyleSheet.create({
   statValue: { color: colors.text, fontSize: 28, fontWeight: "900" },
   statLabel: { color: colors.muted },
   section: { color: colors.text, fontSize: 18, fontWeight: "900" },
-  decided: { color: colors.muted, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface }
+  decided: { color: colors.muted, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface },
+  pendingItem: { gap: spacing.xs, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  pendingName: { color: colors.text, fontWeight: "900" },
+  pendingMeta: { color: colors.muted }
 });

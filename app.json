@@ -20,7 +20,10 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.r3cc.members"
+      "bundleIdentifier": "app.r3cc.members",
+      "config": {
+        "googleMapsApiKey": "AIzaSyB0Xde_6_ZUf5nzBaTjlxeNV3dU0sAZwps"
+      }
     },
     "android": {
       "package": "app.r3cc.members",
@@ -30,7 +33,12 @@
         "ACCESS_BACKGROUND_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
-      ]
+      ],
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyB0Xde_6_ZUf5nzBaTjlxeNV3dU0sAZwps"
+        }
+      }
     },
     "extra": {
       "router": {
